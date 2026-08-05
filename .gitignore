@@ -1,0 +1,32 @@
+# Node dependencies
+node_modules/
+
+# Vite / build outputs
+dist/
+client/dist/
+.vite/
+
+# Local env files
+.env
+.env.*.local
+
+# Editor directories
+.vscode/
+.idea/
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# Logs
+logs/
+*.log
+
+# SQLite DB and related files
+server/data.db
+server/data.db-*
+server/data.db-wal
+server/data.db-shm
+
+# Local JSON data (development only)
+server/data.json
