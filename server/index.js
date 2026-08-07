@@ -42,16 +42,24 @@ app.use((req, res, next) => {
 // Ping
 app.get('/api/ping', (req, res) => res.json({ ok: true }));
 
-// chei VAPID  (generate once and persist)
+// VAPID keys: public is intentionally exposed, private must stay local.
 const VAPID_FILE = path.join(__dirname, 'vapid.json');
 let VAPID_KEYS = null;
-if (fs.existsSync(VAPID_FILE)) {
+
+if (process.env.VAPID_PUBLIC_KEY && process.env.VAPID_PRIVATE_KEY) {
+  VAPID_KEYS = {
+    publicKey: process.env.VAPID_PUBLIC_KEY,
+    privateKey: process.env.VAPID_PRIVATE_KEY
+  };
+} else if (fs.existsSync(VAPID_FILE)) {
   try { VAPID_KEYS = JSON.parse(fs.readFileSync(VAPID_FILE, 'utf8')); } catch (e) { VAPID_KEYS = null; }
 }
+
 if (!VAPID_KEYS) {
   VAPID_KEYS = webpush.generateVAPIDKeys();
-  try { fs.writeFileSync(VAPID_FILE, JSON.stringify(VAPID_KEYS), 'utf8'); } catch (e) { console.warn('Could not write VAPID file', e); }
+  try { fs.writeFileSync(VAPID_FILE, JSON.stringify(VAPID_KEYS), 'utf8'); } catch (e) { console.warn('Could not write local VAPID file', e); }
 }
+
 webpush.setVapidDetails('mailto:admin@example.com', VAPID_KEYS.publicKey, VAPID_KEYS.privateKey);
 
 app.get('/api/vapidPublicKey', (req, res) => {

@@ -10,6 +10,9 @@ client/dist/
 .env
 .env.*.local
 
+# Local VAPID keys (must never be committed)
+server/vapid.json
+
 # Editor directories
 .vscode/
 .idea/
