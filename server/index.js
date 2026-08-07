@@ -9,6 +9,7 @@ import cron from 'node-cron';
 import {
   findOrCreateUser,
   getUserByName,
+  verifyPassword,
   listGroceriesByUser,
   addGroceryForUser,
   consumeGrocery,
@@ -90,10 +91,9 @@ app.post('/api/login', async (req, res) => {
   if (!username || !password) return res.status(400).json({ error: 'username and password required' });
   if (password.length < 8) return res.status(400).json({ error: 'short_password' });
   try {
-    // Fetch user with password
     const user = await getUserByName(username);
     if (!user) return res.status(404).json({ error: 'user not found' });
-    if (user.password !== password) return res.status(401).json({ error: 'incorrect_password' });
+    if (!verifyPassword(password, user.password)) return res.status(401).json({ error: 'incorrect_password' });
     res.json({ user: user.name });
   } catch (err) {
     console.error('login failed', err);

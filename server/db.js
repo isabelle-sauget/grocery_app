@@ -1,10 +1,12 @@
 import path from 'path';
+import crypto from 'crypto';
 import { fileURLToPath } from 'url';
 import { Sequelize, DataTypes, QueryTypes } from 'sequelize';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 const DB_PATH = path.join(__dirname, 'data.db');
+const DEFAULT_PASSWORD = process.env.DEFAULT_PASSWORD || 'REDACTED';
 
 export const sequelize = new Sequelize({
   dialect: 'sqlite',
@@ -49,6 +51,30 @@ const Subscription = sequelize.define('Subscription', {
   created_at: { type: DataTypes.STRING, allowNull: false, defaultValue: sequelize.literal("datetime('now')") }
 }, { tableName: 'subscriptions', timestamps: false });
 
+export function hashPassword(password) {
+  const salt = crypto.randomBytes(16).toString('hex');
+  const hash = crypto.pbkdf2Sync(password, salt, 100000, 64, 'sha256').toString('hex');
+  return `${salt}:${hash}`;
+}
+
+export function verifyPassword(password, storedPassword) {
+  if (!password || !storedPassword) return false;
+
+  if (storedPassword.includes(':')) {
+    const [salt, originalHash] = storedPassword.split(':');
+    if (!salt || !originalHash) return false;
+
+    const hash = crypto.pbkdf2Sync(password, salt, 100000, 64, 'sha256').toString('hex');
+    const hashBuffer = Buffer.from(hash, 'hex');
+    const originalBuffer = Buffer.from(originalHash, 'hex');
+
+    if (hashBuffer.length !== originalBuffer.length) return false;
+    return crypto.timingSafeEqual(hashBuffer, originalBuffer);
+  }
+
+  return password === storedPassword;
+}
+
 User.hasMany(Grocery, { foreignKey: 'user_id' });
 Grocery.belongsTo(User, { foreignKey: 'user_id' });
 User.hasMany(History, { foreignKey: 'user_id' });
@@ -65,17 +91,22 @@ if (!hasPassword) {
 }
 await sequelize.sync();
 
-// findOrCreate pe 2 useri default si setare parola hardcoded
-const [andreea, createdA] = await User.findOrCreate({ where: { name: 'andreea' }, defaults: { password: 'REDACTED' } });
-if (!createdA && andreea.password !== 'REDACTED') {
-  andreea.password = 'REDACTED';
-  await andreea.save();
+async function ensureDefaultUser(name) {
+  const existing = await User.findOne({ where: { name } });
+  if (!existing) {
+    await User.create({ name, password: hashPassword(DEFAULT_PASSWORD) });
+    return;
+  }
+
+  if (!existing.password || !existing.password.includes(':')) {
+    const currentPassword = existing.password || DEFAULT_PASSWORD;
+    existing.password = hashPassword(currentPassword);
+    await existing.save();
+  }
 }
-const [isabelle, createdI] = await User.findOrCreate({ where: { name: 'isabelle' }, defaults: { password: 'REDACTED' } });
-if (!createdI && isabelle.password !== 'REDACTED') {
-  isabelle.password = 'REDACTED';
-  await isabelle.save();
-}
+
+await ensureDefaultUser('andreea');
+await ensureDefaultUser('isabelle');
 
 //daca userul exista, ii da fetch la informatiile salvate,
 //daca nu, il creeaza

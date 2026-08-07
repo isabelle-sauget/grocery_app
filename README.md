@@ -52,12 +52,9 @@ This project is a small full-stack grocery management app built for everyday fri
 
 The app uses SQLite and automatically creates the database file on startup.
 
-The database layer also bootstraps a couple of default users on first run:
+The database layer also bootstraps a couple of demo users on first run.
 
-- `andreea` / `REDACTED`
-- `isabelle` / `REDACTED`
-
-These are created automatically if missing.
+Set a local password in a `.env` file before starting the app, and the app will hash and verify it for those seeded users.
 
 ## API reference
 
@@ -158,7 +155,7 @@ Request body:
 
 Notes:
 
-- the password is checked directly against the saved password field
+- the password is checked against the hashed value in the database
 - the password must be at least 8 characters long
 
 Success response:
@@ -425,10 +422,7 @@ http://localhost:5173
 
 ### 6. Log in
 
-Use one of the seeded users:
-
-- `andreea` / `REDACTED`
-- `isabelle` / `REDACTED`
+Use one of the seeded users and the password configured in your local `.env` file.
 
 ### 7. Enable browser notifications
 
